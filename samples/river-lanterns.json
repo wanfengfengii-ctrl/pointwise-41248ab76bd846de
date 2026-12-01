@@ -1,0 +1,12 @@
+{
+  "sample_id": "river-lanterns-demo-v1",
+  "film_id": "river-lanterns",
+  "duration": 8,
+  "draft_id": "river-lanterns-draft",
+  "edition_id": "river-lanterns-edition",
+  "dialogue": [[4, 6]],
+  "narrations": [
+    {"script_id": "AD1", "text": "桥下灯影缓缓亮起。", "start_window": [2, 4], "length": 2},
+    {"script_id": "AD2", "text": "孩子举起灯笼。", "start_window": [6, 7], "length": 1, "required": false}
+  ]
+}

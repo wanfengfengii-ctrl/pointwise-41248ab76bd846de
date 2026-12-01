@@ -1,0 +1,10 @@
+{
+  "films": [
+    {"film_id": "rewind-lanterns", "duration": 8},
+    {"film_id": "rewind-tail", "duration": 4}
+  ],
+  "dialogue": [[1, 2]],
+  "narrations": [
+    {"script_id": "AD1", "text": "桥下亮起一盏灯。", "start_window": [2, 4], "length": 2}
+  ]
+}
