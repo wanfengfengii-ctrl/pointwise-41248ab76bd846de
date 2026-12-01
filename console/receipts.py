@@ -36,6 +36,26 @@ def receipt_from_playout(order, playout):
     return CueReceipt(**asdict(order), outcome='played', delivery='accepted', start_beat=beat)
 
 
+def rewind_receipt_from_playout(order, playout):
+    if not matches_order(order, playout):
+        raise Problem('unconfirmed', 'playout does not match cue identity')
+    beat = playout.get('start_beat')
+    if type(beat) is not int or beat < 0:
+        raise Problem('unconfirmed', 'playout has no valid local start beat')
+    outcome = 'truncated' if playout.get('truncated') is True else 'played'
+    return CueReceipt(**asdict(order), outcome=outcome, delivery='accepted', start_beat=beat)
+
+
+def playing_receipt(order, playout):
+    """A still-playing rewind cue is observable but never a terminal receipt."""
+    if not matches_order(order, playout):
+        raise Problem('unconfirmed', 'playout does not match cue identity')
+    beat = playout.get('start_beat')
+    if type(beat) is not int or beat < 0:
+        raise Problem('unconfirmed', 'playout has no valid local start beat')
+    return CueReceipt(**asdict(order), outcome='playing', delivery='accepted', start_beat=beat)
+
+
 def remember_receipt(db, receipt):
     with atomic(db):
         order = get_order(db, receipt.screening_id, receipt.cue_id)

@@ -77,11 +77,17 @@ class Venue:
         self.c('/preview', edition_id=edition_id, script_id='AD1')
         return self.c('/approve', edition_id=edition_id)['approval_id']
 
-    def open(self, screening_id='S', edition=None):
+    def open(self, screening_id='S', edition=None, rewind_enabled=None):
         if edition is None:
             edition = self.edition()
         approval = self.approve(edition['edition_id'])
-        return self.c('/open', approval_id=approval, screening_id=screening_id)
+        body = {'approval_id': approval, 'screening_id': screening_id}
+        if rewind_enabled is not None:
+            body['rewind_enabled'] = rewind_enabled
+        return self.c('/open', **body)
+
+    def open_rewind(self, screening_id='S', edition=None):
+        return self.open(screening_id, edition, rewind_enabled=True)
 
     def order(self, cue_id='Q1', script_id='AD1', screening_id='S'):
         return self.c('/order', screening_id=screening_id, cue_id=cue_id, script_id=script_id)
@@ -91,6 +97,10 @@ class Venue:
 
     def tick(self, beat, cue_id=None, screening_id='S'):
         return self.p('/tick', screening_id=screening_id, local_beat=beat, cue_id=cue_id)
+
+    def rewind(self, rewind_id, target_film_beat, screening_id='S'):
+        return self.p('/rewind', screening_id=screening_id, rewind_id=rewind_id,
+                      target_film_beat=target_film_beat)
 
     def scene(self, screening_id='S'):
         return self.p('/internal/screening', screening_id=screening_id)

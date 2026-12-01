@@ -60,3 +60,13 @@ def is_safe_start(edition, narration, local_beat, offsets):
         if overlaps_dialogue(edition.dialogue, start, end):
             return False
     return True
+
+
+def is_safe_film_start(edition, narration, film_beat):
+    """Approve a start at a single, already determined film beat."""
+    allowed_start, allowed_end = narration.start_window
+    end = film_beat + narration.length
+    if not (allowed_start <= film_beat < allowed_end
+            and 0 <= film_beat < end <= edition.duration):
+        return False
+    return not overlaps_dialogue(edition.dialogue, film_beat, end)

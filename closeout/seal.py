@@ -1,7 +1,6 @@
-from dataclasses import dataclass
 import json
 
-from closeout.discrepancies import Discrepancy, build_discrepancies
+from closeout.discrepancies import build_discrepancies
 from closeout.reconcile import collect_closeout_facts
 from console.orders import mark_screening_closed
 from console.receipts import remember_receipt
@@ -10,23 +9,16 @@ from screening_http import Unreachable
 from screening_store import Problem, atomic, pack, token
 
 
-@dataclass(frozen=True)
-class ScreeningReport:
-    report_id: str
-    screening_id: str
-    film_id: str
-    edition_id: str
-    edition_source: str | None
-    last_beat: int
-    playouts: tuple[dict, ...]
-    discrepancies: tuple[Discrepancy, ...]
+REPORT_FIELDS = ('report_id', 'screening_id', 'film_id', 'edition_id', 'edition_source',
+                 'last_beat', 'playouts', 'discrepancies')
+REWIND_REPORT_FIELDS = REPORT_FIELDS + ('rewind',)
 
 
 def report_from_row(row):
     body = json.loads(row['content'])
     body['playouts'] = tuple(body['playouts'])
-    body['discrepancies'] = tuple(Discrepancy(**item) for item in body['discrepancies'])
-    return ScreeningReport(**body)
+    body['discrepancies'] = tuple(body['discrepancies'])
+    return body
 
 
 def get_sealed_report(db, screening_id):
@@ -57,11 +49,21 @@ def seal(db, screening_id, projection):
             return original
         facts = collect_closeout_facts(db, screening_id, final)
         edition = facts.edition
-        report = ScreeningReport(f'R:{screening_id}', screening_id, edition.film_id,
-                                 edition.edition_id, edition.source, facts.last_beat,
-                                 facts.playouts, build_discrepancies(facts))
+        report = {
+            'report_id': f'R:{screening_id}',
+            'screening_id': screening_id,
+            'film_id': edition.film_id,
+            'edition_id': edition.edition_id,
+            'edition_source': edition.source,
+            'last_beat': facts.last_beat,
+            'playouts': facts.playouts,
+            'discrepancies': build_discrepancies(facts),
+        }
+        if screening.rewind_enabled:
+            report['rewind'] = facts.rewind
         for receipt in facts.receipts:
             remember_receipt(db, receipt)
-        db.execute('INSERT INTO reports VALUES (?, ?, ?)', (report.report_id, screening_id, pack(report)))
+        db.execute('INSERT INTO reports VALUES (?, ?, ?)',
+                   (report['report_id'], screening_id, pack(report)))
         mark_screening_closed(db, screening_id)
         return report

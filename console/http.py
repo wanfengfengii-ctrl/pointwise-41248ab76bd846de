@@ -20,8 +20,9 @@ class ConsoleHandler(JsonHandler):
 
 
 class ProjectionClient(LocalClient):
-    def install(self, screening_id, edition):
-        return self.call('/internal/install', {'screening_id': screening_id, 'edition': edition})
+    def install(self, screening_id, edition, rewind_enabled=False):
+        return self.call('/internal/install', {'screening_id': screening_id, 'edition': edition,
+                                               'rewind_enabled': rewind_enabled})
 
     def accept(self, cue):
         return self.call('/internal/accept', cue)
@@ -45,8 +46,8 @@ def serve_console(db_path, projection_url, port=8765):
     def publish(db, film_id, dialogue, narrations):
         return release(db, film_id, dialogue, narrations)
 
-    def open_session(db, approval_id, screening_id):
-        return open_screening(db, approval_id, screening_id, projection.install)
+    def open_session(db, approval_id, screening_id, rewind_enabled=False):
+        return open_screening(db, approval_id, screening_id, projection.install, rewind_enabled)
 
     def place_order(db, screening_id, cue_id, script_id):
         return order(db, screening_id, cue_id, script_id, projection)

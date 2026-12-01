@@ -31,7 +31,8 @@ CREATE TABLE IF NOT EXISTS approvals (
 CREATE TABLE IF NOT EXISTS screenings (
     screening_id TEXT PRIMARY KEY, approval_id TEXT NOT NULL REFERENCES approvals,
     edition_id TEXT NOT NULL REFERENCES editions(edition_id),
-    opened INTEGER NOT NULL DEFAULT 0, closed INTEGER NOT NULL DEFAULT 0
+    opened INTEGER NOT NULL DEFAULT 0, closed INTEGER NOT NULL DEFAULT 0,
+    rewind_enabled INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS cue_orders (
     screening_id TEXT NOT NULL REFERENCES screenings, cue_id TEXT NOT NULL,
@@ -52,7 +53,15 @@ CREATE TABLE IF NOT EXISTS reports (
 PROJECTION_SCHEMA = '''
 CREATE TABLE IF NOT EXISTS live_screenings (
     screening_id TEXT PRIMARY KEY, snapshot TEXT NOT NULL,
-    last_beat TEXT, offsets TEXT NOT NULL DEFAULT '[]', final_view TEXT
+    last_beat TEXT, offsets TEXT NOT NULL DEFAULT '[]', final_view TEXT,
+    rewind_enabled INTEGER NOT NULL DEFAULT 0,
+    film_origin TEXT NOT NULL DEFAULT '0',
+    rewind_applied INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS rewind_requests (
+    screening_id TEXT NOT NULL REFERENCES live_screenings, rewind_id TEXT NOT NULL,
+    target_film_beat INTEGER NOT NULL, state TEXT NOT NULL,
+    effective_local_beat TEXT, PRIMARY KEY (screening_id, rewind_id)
 );
 CREATE TABLE IF NOT EXISTS calibration_evidence (
     screening_id TEXT NOT NULL REFERENCES live_screenings, evidence_id TEXT NOT NULL,
@@ -65,6 +74,7 @@ CREATE TABLE IF NOT EXISTS accepted_cues (
 CREATE TABLE IF NOT EXISTS live_plays (
     screening_id TEXT NOT NULL, cue_id TEXT NOT NULL,
     start_beat TEXT NOT NULL, last_beat TEXT NOT NULL, completed INTEGER NOT NULL,
+    truncated INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (screening_id, cue_id),
     FOREIGN KEY (screening_id, cue_id) REFERENCES accepted_cues
 );
